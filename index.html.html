@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>רשימת קניות</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: #f5f5f3;
+      color: #1a1a1a;
+      min-height: 100dvh;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 0 0 6rem;
+    }
+
+    /* ── Header ── */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #fff;
+      border-bottom: 1px solid #e5e5e2;
+      padding: 1rem 1.25rem 0.75rem;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.6rem;
+    }
+
+    .header h1 {
+      font-size: 20px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cart-icon { font-size: 22px; }
+
+    .progress-label {
+      font-size: 13px;
+      color: #888;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      height: 5px;
+      background: #e5e5e2;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #1d9e75;
+      border-radius: 3px;
+      transition: width 0.35s ease;
+      width: 0%;
+    }
+
+    /* ── Done banner ── */
+    .done-banner {
+      display: none;
+      margin: 1rem 1.25rem 0;
+      padding: 10px 14px;
+      background: #e1f5ee;
+      color: #085041;
+      border-radius: 10px;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    /* ── Category ── */
+    .category { margin-top: 1.25rem; padding: 0 1.25rem; }
+
+    .cat-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      color: #aaa;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    /* ── Item ── */
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 13px;
+      background: #fff;
+      border: 1px solid #e8e8e5;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: background 0.12s, opacity 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .item:active { background: #f0f0ee; }
+
+    .item.done {
+      opacity: 0.45;
+    }
+
+    .item.done .item-name {
+      text-decoration: line-through;
+      color: #999;
+    }
+
+    .cb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #ccc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .item.done .cb {
+      background: #1d9e75;
+      border-color: #1d9e75;
+    }
+
+    .cb svg {
+      display: none;
+      width: 13px;
+      height: 13px;
+      stroke: #fff;
+      stroke-width: 2.5;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .item.done .cb svg { display: block; }
+
+    .item-name { flex: 1; font-size: 15px; }
+
+    .item-qty {
+      font-size: 13px;
+      color: #999;
+      flex-shrink: 0;
+    }
+
+    .item-del {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #ccc;
+      font-size: 18px;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+    }
+
+    .item-del:hover { color: #e24b4a; background: #fdf0f0; }
+
+    /* ── Add form ── */
+    .add-section {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      left: 0;
+      background: #fff;
+      border-top: 1px solid #e5e5e2;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      gap: 8px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .add-section input {
+      flex: 1;
+      padding: 10px 13px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font-size: 15px;
+      background: #f8f8f6;
+      color: #1a1a1a;
+      outline: none;
+    }
+
+    .add-section input:focus { border-color: #1d9e75; background: #fff; }
+
+    .btn-add {
+      padding: 10px 16px;
+      background: #1d9e75;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 22px;
+      cursor: pointer;
+      line-height: 1;
+      transition: background 0.15s;
+    }
+
+    .btn-add:hover { background: #178f69; }
+
+    .btn-reset {
+      padding: 10px 14px;
+      background: none;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font-size: 13px;
+      color: #888;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s;
+    }
+
+    .btn-reset:hover { background: #f5f5f3; }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #bbb;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="header">
+    <div class="header-top">
+      <h1><span class="cart-icon">🛒</span> רשימת קניות</h1>
+      <span class="progress-label" id="prog-label">0 / 0</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="prog-fill"></div>
+    </div>
+  </header>
+
+  <div class="done-banner" id="done-banner">🎉 כל המוצרים נאספו! קנייה מוצלחת!</div>
+
+  <main id="list-root"></main>
+
+</div>
+
+<!-- Fixed bottom bar -->
+<div class="add-section">
+  <input type="text" id="new-item-input" placeholder="הוסף מוצר..." autocomplete="off" />
+  <button class="btn-add" id="btn-add" title="הוסף">+</button>
+  <button class="btn-reset" id="btn-reset">אפס</button>
+</div>
+
+<script>
+  /* ── Default items ── */
+  const DEFAULT_ITEMS = [
+    { id: 1,  name: "נייר טואלט",         qty: "",     cat: "ניקיון ונייר" },
+    { id: 2,  name: "מלפפונים",           qty: "× 6",  cat: "ירקות ופירות" },
+    { id: 3,  name: "פלפל אדום",          qty: "× 3",  cat: "ירקות ופירות" },
+    { id: 4,  name: "פלפל כתום / צהוב",  qty: "× 3",  cat: "ירקות ופירות" },
+    { id: 5,  name: "עגבניות",            qty: "× 3",  cat: "ירקות ופירות" },
+    { id: 6,  name: "נקטרינות",           qty: "× 2",  cat: "ירקות ופירות" },
+    { id: 7,  name: "בננות",              qty: "× 4",  cat: "ירקות ופירות" },
+    { id: 8,  name: "יוגורט פרו תות",    qty: "× 4",  cat: "מוצרי חלב"   },
+  ];
+
+  const STORAGE_KEY = "grocery_app_v1";
+
+  /* ── State ── */
+  let state;
+  try {
+    state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || null;
+  } catch(e) { state = null; }
+
+  if (!state) {
+    state = {
+      items: DEFAULT_ITEMS.map(i => ({ ...i, done: false })),
+      nextId: 100
+    };
+  }
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+  }
+
+  /* ── Render ── */
+  function render() {
+    const total = state.items.length;
+    const doneCount = state.items.filter(i => i.done).length;
+
+    document.getElementById("prog-label").textContent = doneCount + " / " + total;
+    const pct = total ? Math.round(doneCount / total * 100) : 0;
+    document.getElementById("prog-fill").style.width = pct + "%";
+    document.getElementById("done-banner").style.display =
+      (total > 0 && doneCount === total) ? "block" : "none";
+
+    const root = document.getElementById("list-root");
+    root.innerHTML = "";
+
+    if (total === 0) {
+      root.innerHTML = '<div class="empty">הרשימה ריקה — הוסף מוצרים למטה</div>';
+      return;
+    }
+
+    /* group by category */
+    const cats = {};
+    state.items.forEach(it => {
+      if (!cats[it.cat]) cats[it.cat] = [];
+      cats[it.cat].push(it);
+    });
+
+    Object.entries(cats).forEach(([cat, items]) => {
+      const sec = document.createElement("section");
+      sec.className = "category";
+      const label = document.createElement("div");
+      label.className = "cat-label";
+      label.textContent = cat;
+      sec.appendChild(label);
+
+      items.forEach(it => {
+        const div = document.createElement("div");
+        div.className = "item" + (it.done ? " done" : "");
+        div.setAttribute("role", "checkbox");
+        div.setAttribute("aria-checked", String(it.done));
+        div.setAttribute("tabindex", "0");
+        div.innerHTML =
+          '<div class="cb"><svg viewBox="0 0 14 12"><polyline points="1,6 5,10 13,1"/></svg></div>' +
+          '<span class="item-name">' + escHtml(it.name) + '</span>' +
+          '<span class="item-qty">' + escHtml(it.qty) + '</span>' +
+          '<button class="item-del" aria-label="מחק" title="מחק">×</button>';
+
+        div.querySelector(".item-del").addEventListener("click", e => {
+          e.stopPropagation();
+          state.items = state.items.filter(i => i.id !== it.id);
+          save(); render();
+        });
+
+        div.addEventListener("click", () => toggle(it.id));
+        div.addEventListener("keydown", e => {
+          if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(it.id); }
+        });
+
+        sec.appendChild(div);
+      });
+
+      root.appendChild(sec);
+    });
+  }
+
+  function toggle(id) {
+    const it = state.items.find(i => i.id === id);
+    if (it) { it.done = !it.done; save(); render(); }
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+
+  /* ── Add item ── */
+  function addItem() {
+    const inp = document.getElementById("new-item-input");
+    const val = inp.value.trim();
+    if (!val) return;
+    state.items.push({ id: state.nextId++, name: val, qty: "", cat: "שונות", done: false });
+    inp.value = "";
+    save(); render();
+    inp.focus();
+  }
+
+  document.getElementById("btn-add").addEventListener("click", addItem);
+  document.getElementById("new-item-input").addEventListener("keydown", e => {
+    if (e.key === "Enter") addItem();
+  });
+
+  /* ── Reset ── */
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    if (confirm("לאפס את כל הסימונים?")) {
+      state.items.forEach(i => i.done = false);
+      save(); render();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
